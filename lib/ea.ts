@@ -1,7 +1,8 @@
 import type { Json, Tables } from "@/lib/database.types";
 
-// EA-Monitor: Seit 19.11.2026 läuft im VT-Terminal 3 ein Vorwärtstest mit drei EAs auf einem 1000-€-Demokonto
-// (X5M G auf Gold, FVG Duo und DRV15_P auf NAS100). Bis dahin lief dort der Gunner (Terminal 4 bis 16.11.2026). Das Skript ea-monitor/scripts/melden.py liest Konto und Deals alle 15 Minuten über die
+// EA-Monitor: Seit 07.12.2026 läuft im VT-Terminal 3 YenShort_Gotobi (USDJPY-Short 9:55–10:30 Tokio an Gotobi-Tagen,
+// vorregistriert in yen-short-gotobi/) auf einem 10.000-€-Demokonto. Vom 19.11. bis 07.12.2026 lief dort die Kombi
+// X5M G + FVG Duo + DRV15_P (verworfen), davor der Gunner (Terminal 4 bis 16.11.2026). Das Skript ea-monitor/scripts/melden.py liest Konto und Deals alle 15 Minuten über die
 // MT5-Schnittstelle und meldet sie über ea_ingest(). Dazu kommt eine Vorhersage, an welchen Tagen der EA handelt,
 // aus dem MT5-Wirtschaftskalender und dem Backtest 2025–2026.
 
@@ -256,9 +257,7 @@ export const NO_NEWS_FAMILY = "ohne hohe News";
 
 /** Die EAs im Vorwärtstest T3, in Anzeige-Reihenfolge. key = Strategie-Spalte der Positionen. */
 export const T3_EAS = [
-  { key: "X5M_G", label: "X5M G", market: "XAUUSD-VIP M15", unit: "Pips" },
-  { key: "FVG_Duo", label: "FVG Duo", market: "NAS100. M5", unit: "Pkt" },
-  { key: "DRV15_P", label: "DRV15", market: "NAS100. M15", unit: "Pkt" },
+  { key: "YenShort", label: "YenShort Gotobi", market: "USDJPY-VIP M5", unit: "Pips" },
 ] as const;
 
 export type EaSettingsMap = Record<string, Record<string, number | string>>;

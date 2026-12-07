@@ -25,7 +25,8 @@ import { formatDateTime, formatMoney, formatNumber, pnlClass } from "@/lib/tradi
 import { cn } from "@/lib/utils";
 
 const TITLE = "EA-Monitor";
-const DESCRIPTION = "Vorwärtstest Terminal 3 · X5M G + FVG Duo + DRV15 auf 1.000 € Demo · Backtest 2026 als Maßstab";
+const DESCRIPTION =
+  "Vorwärtstest Terminal 3 · YenShort Gotobi (USDJPY) auf 10.000 € Demo · vorregistriert, Auswertung ab 28.11.2028";
 const RECENT = 15;
 
 const LABEL: Record<string, (typeof T3_EAS)[number]> = Object.fromEntries(T3_EAS.map((e) => [e.key, e]));
@@ -75,7 +76,10 @@ export default async function EaPage() {
           <AccountSection
             key={a.tag}
             account={a}
-            positions={positions.filter((p) => p.tag === a.tag)}
+            positions={positions.filter(
+              // ältere Positionen desselben Terminals (Kombi bis 07.12.2026) bleiben gespeichert, zählen hier aber nicht
+              (p) => p.tag === a.tag && (!a.live_since || new Date(p.opened_at) >= new Date(a.live_since)),
+            )}
             backtest={backtest}
             now={now}
           />
@@ -92,14 +96,14 @@ export default async function EaPage() {
             items={[
               {
                 label: "Endkonto",
-                value: backtest.endBalance == null ? "–" : formatMoney(backtest.endBalance, "EUR"),
-                hint: "aus 1.000 €",
+                value: backtest.endBalance == null ? "–" : formatMoney(backtest.endBalance, "USD"),
+                hint: "aus 10.000 $",
               },
               { label: "Max. Rückgang", value: formatPercent(backtest.maxDd, 1), hint: "geschlossene Trades" },
               { label: "Trades", value: backtest.trades == null ? "–" : formatNumber(backtest.trades, 0) },
               ...backtest.eas.map((e) => ({
                 label: LABEL[e.key]?.label ?? e.key,
-                value: formatMoney(e.profit, "EUR", true),
+                value: formatMoney(e.profit, "USD", true),
                 hint: `${e.trades} Trades · ${formatPercent(e.winRate)} Treffer`,
               })),
             ]}
@@ -108,8 +112,8 @@ export default async function EaPage() {
             <CardHeader>
               <CardTitle>Monatsergebnis im Backtest</CardTitle>
               <CardDescription>
-                Kontorendite je Monat in % (alle drei EAs zusammen, mit Zinseszins). Die Beträge sind ein Rückblick auf
-                bekannte Daten in der Goldrally, keine Vorhersage.
+                Kontorendite je Monat in % (letzte 12 Monate der Technikprüfung im MT5-Tester). Ein Rückblick auf
+                bekannte Daten, keine Vorhersage – gezählt wird nur der Prüfzeitraum ab 30.11.2026.
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -120,9 +124,8 @@ export default async function EaPage() {
 
         <p className="text-xs text-muted-foreground">
           Daten: <code>ea-monitor/scripts/melden.py</code> liest alle 15 Minuten Konto und Deals aus VT-Terminal 3 über
-          die MT5-Schnittstelle (handelt nicht), getrennt nach Magic-Nummer (X5M G 550731, FVG Duo 718331, DRV15 552031).
-          Backtest: <code>fvg-duo-studie/konto_1000_x5m.py</code>. Trade-Zeiten in deutscher Zeit. Gold in Pips (0,10 $),
-          NAS100 in Punkten.
+          die MT5-Schnittstelle (handelt nicht), nach Magic-Nummer (YenShort 771001). Maßstab: Tester-Lauf
+          <code>yen-short-gotobi/tests/YS_technik.ini</code>. Trade-Zeiten in deutscher Zeit, USDJPY in Pips (0,01 ¥).
         </p>
       </div>
     </>
@@ -193,9 +196,9 @@ function AccountSection({
 
       <Card>
         <CardHeader>
-          <CardTitle>Die drei EAs</CardTitle>
+          <CardTitle>Die EAs</CardTitle>
           <CardDescription>
-            Ergebnis seit dem Start im Vergleich zum Backtest 2026 (erwartete Trades linear auf die bisherige Laufzeit
+            Ergebnis seit dem Start im Vergleich zum Tester-Lauf (erwartete Trades linear auf die bisherige Laufzeit
             umgerechnet)
           </CardDescription>
         </CardHeader>
@@ -261,7 +264,7 @@ function AccountSection({
       <Card>
         <CardHeader>
           <CardTitle>Letzte Trades</CardTitle>
-          <CardDescription>Die {RECENT} neuesten Positionen aller drei EAs</CardDescription>
+          <CardDescription>Die {RECENT} neuesten Positionen</CardDescription>
         </CardHeader>
         <CardContent className="overflow-x-auto">
           {recent.length > 0 ? (
@@ -299,8 +302,8 @@ function AccountSection({
             </Table>
           ) : (
             <p className="rounded-lg border border-dashed px-4 py-6 text-center text-sm text-muted-foreground">
-              Noch kein Trade seit dem Start. X5M handelt ab 8 Uhr Serverzeit, FVG Duo und DRV15 ab 15:30 deutscher Zeit
-              (NY-Eröffnung).
+              Noch kein Trade seit dem Start. YenShort handelt nur an Gotobi-Tagen (5., 10., 15., 20., 25., 30.; am
+              Wochenende der Freitag davor) um 1:55 Uhr deutscher Winterzeit und schließt 35 Minuten später.
             </p>
           )}
         </CardContent>
@@ -310,6 +313,8 @@ function AccountSection({
 }
 
 function settingText(key: string, s: Record<string, number | string>) {
+  if (key === "YenShort")
+    return `${typeof s.InpLotsPer10k === "number" ? formatNumber(s.InpLotsPer10k, 2) : "–"} Lot je 10.000 $ · Stop ${s.InpStopPct ?? "–"} %`;
   const r = typeof s.RiskPercent === "number" ? `${formatNumber(s.RiskPercent, 1)} %` : "–";
   if (key === "X5M_G") return `Risiko ${r} · max. ${s.MaxPositions ?? "–"} Pos. · Stop ≤ ${s.SlCapAtr ?? "–"} ATR`;
   if (key === "FVG_Duo") return `Risiko ${r} · OD-Stop ${s.OdStopProzent ?? "–"} % · Ziel ${s.TfZielR ?? "–"} R`;
