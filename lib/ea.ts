@@ -1,7 +1,8 @@
 import type { Json, Tables } from "@/lib/database.types";
 
 // EA-Monitor: Seit 07.12.2026 läuft im VT-Terminal 3 YenShort_Gotobi (USDJPY-Short 9:55–10:30 Tokio an Gotobi-Tagen,
-// vorregistriert in yen-short-gotobi/) auf einem 10.000-€-Demokonto. Vom 19.11. bis 07.12.2026 lief dort die Kombi
+// vorregistriert in yen-short-gotobi/) auf einem 10.000-€-Demokonto, seit 08.12.2026 daneben Gemini_US500_IBS (SP500. D1,
+// vorregistriert in gemini-us500-ibs/). Vom 19.11. bis 07.12.2026 lief dort die Kombi
 // X5M G + FVG Duo + DRV15_P (verworfen), davor der Gunner (Terminal 4 bis 16.11.2026). Das Skript ea-monitor/scripts/melden.py liest Konto und Deals alle 15 Minuten über die
 // MT5-Schnittstelle und meldet sie über ea_ingest(). Dazu kommt eine Vorhersage, an welchen Tagen der EA handelt,
 // aus dem MT5-Wirtschaftskalender und dem Backtest 2025–2026.
@@ -258,6 +259,7 @@ export const NO_NEWS_FAMILY = "ohne hohe News";
 /** Die EAs im Vorwärtstest T3, in Anzeige-Reihenfolge. key = Strategie-Spalte der Positionen. */
 export const T3_EAS = [
   { key: "YenShort", label: "YenShort Gotobi", market: "USDJPY-VIP M5", unit: "Pips" },
+  { key: "Gemini", label: "Gemini US500 IBS", market: "SP500. D1", unit: "Pkt" },
 ] as const;
 
 export type EaSettingsMap = Record<string, Record<string, number | string>>;
@@ -277,7 +279,8 @@ export function parseEaSettings(json: Json): EaSettingsMap {
   return out;
 }
 
-export type EaBacktestRow = { key: string; trades: number; winRate: number | null; profit: number };
+/** days = Länge des Tester-Zeitraums dieses EA in Tagen (fehlt sie, gilt KombiBacktest.days). */
+export type EaBacktestRow = { key: string; trades: number; winRate: number | null; profit: number; days: number | null };
 export type KombiBacktest = {
   period: string;
   settings: string;
@@ -299,7 +302,7 @@ export function parseKombiBacktest(json: Json): KombiBacktest {
     if (!x || typeof x !== "object" || Array.isArray(x)) return [];
     const r = x as Record<string, Json>;
     return typeof r.key === "string" && typeof r.trades === "number" && typeof r.profit === "number"
-      ? [{ key: r.key, trades: r.trades, winRate: num(r.win_rate), profit: r.profit }]
+      ? [{ key: r.key, trades: r.trades, winRate: num(r.win_rate), profit: r.profit, days: num(r.days) }]
       : [];
   });
   const months = list(o.months).flatMap((x) => {

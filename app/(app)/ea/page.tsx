@@ -26,7 +26,7 @@ import { cn } from "@/lib/utils";
 
 const TITLE = "EA-Monitor";
 const DESCRIPTION =
-  "Vorwärtstest Terminal 3 · YenShort Gotobi (USDJPY) auf 10.000 € Demo · vorregistriert, Auswertung ab 28.11.2028";
+  "Vorwärtstest Terminal 3 · YenShort Gotobi (USDJPY) + Gemini US500 IBS auf 10.000 € Demo · vorregistriert, Auswertung ab 28.11.2028 bzw. 03.12.2029";
 const RECENT = 15;
 
 const LABEL: Record<string, (typeof T3_EAS)[number]> = Object.fromEntries(T3_EAS.map((e) => [e.key, e]));
@@ -112,8 +112,8 @@ export default async function EaPage() {
             <CardHeader>
               <CardTitle>Monatsergebnis im Backtest</CardTitle>
               <CardDescription>
-                Kontorendite je Monat in % (letzte 12 Monate der Technikprüfung im MT5-Tester). Ein Rückblick auf
-                bekannte Daten, keine Vorhersage – gezählt wird nur der Prüfzeitraum ab 30.11.2026.
+                Kontorendite je Monat in % (letzte 12 Monate der Technikprüfungen im MT5-Tester, beide EAs zusammen).
+                Ein Rückblick auf bekannte Daten, keine Vorhersage – gezählt wird nur der Prüfzeitraum ab 30.11.2026.
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -124,8 +124,9 @@ export default async function EaPage() {
 
         <p className="text-xs text-muted-foreground">
           Daten: <code>ea-monitor/scripts/melden.py</code> liest alle 15 Minuten Konto und Deals aus VT-Terminal 3 über
-          die MT5-Schnittstelle (handelt nicht), nach Magic-Nummer (YenShort 771001). Maßstab: Tester-Lauf
-          <code>yen-short-gotobi/tests/YS_technik.ini</code>. Trade-Zeiten in deutscher Zeit, USDJPY in Pips (0,01 ¥).
+          die MT5-Schnittstelle (handelt nicht), nach Magic-Nummer (YenShort 771001, Gemini 771002). Maßstab: Tester-Läufe
+          <code>yen-short-gotobi/tests/YS_technik.ini</code> und <code>gemini-us500-ibs/tests/GI_technik.ini</code>.
+          Trade-Zeiten in deutscher Zeit, USDJPY in Pips (0,01 ¥), SP500 in Punkten.
         </p>
       </div>
     </>
@@ -221,7 +222,7 @@ function AccountSection({
                 const meta = LABEL[r.key];
                 const bt = backtest.eas.find((e) => e.key === r.key);
                 const s = settings[r.key] ?? {};
-                const expected = bt ? expectedTrades(bt.trades, backtest.days, a.live_since, now) : null;
+                const expected = bt ? expectedTrades(bt.trades, bt.days ?? backtest.days, a.live_since, now) : null;
                 return (
                   <TableRow key={r.key}>
                     <TableCell>
@@ -303,7 +304,8 @@ function AccountSection({
           ) : (
             <p className="rounded-lg border border-dashed px-4 py-6 text-center text-sm text-muted-foreground">
               Noch kein Trade seit dem Start. YenShort handelt nur an Gotobi-Tagen (5., 10., 15., 20., 25., 30.; am
-              Wochenende der Freitag davor) um 1:55 Uhr deutscher Winterzeit und schließt 35 Minuten später.
+              Wochenende der Freitag davor) um 1:55 Uhr deutscher Winterzeit und schließt 35 Minuten später. Gemini kauft
+              SP500 zur Tageseröffnung nach einem Schluss im unteren Fünftel der Tagesspanne.
             </p>
           )}
         </CardContent>
@@ -315,6 +317,8 @@ function AccountSection({
 function settingText(key: string, s: Record<string, number | string>) {
   if (key === "YenShort")
     return `${typeof s.InpLotsPer10k === "number" ? formatNumber(s.InpLotsPer10k, 2) : "–"} Lot je 10.000 $ · Stop ${s.InpStopPct ?? "–"} %`;
+  if (key === "Gemini")
+    return `Risiko ${typeof s.InpRiskPct === "number" ? formatNumber(s.InpRiskPct, 2) : "–"} % · max. ${s.InpMaxSizePct ?? "–"} % Kontraktwert`;
   const r = typeof s.RiskPercent === "number" ? `${formatNumber(s.RiskPercent, 1)} %` : "–";
   if (key === "X5M_G") return `Risiko ${r} · max. ${s.MaxPositions ?? "–"} Pos. · Stop ≤ ${s.SlCapAtr ?? "–"} ATR`;
   if (key === "FVG_Duo") return `Risiko ${r} · OD-Stop ${s.OdStopProzent ?? "–"} % · Ziel ${s.TfZielR ?? "–"} R`;
