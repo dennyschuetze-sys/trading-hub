@@ -26,7 +26,7 @@ import { cn } from "@/lib/utils";
 
 const TITLE = "EA-Monitor";
 const DESCRIPTION =
-  "Vorwärtstest Terminal 3 · YenShort Gotobi (USDJPY) + Gemini US500 IBS auf 10.000 € Demo · vorregistriert, Auswertung ab 28.11.2028 bzw. 03.12.2029";
+  "YenShort Gotobi (USDJPY) + Gemini US500 IBS · T3: Vorwärtstest 10.000 € Demo, vorregistriert (Auswertung ab 28.11.2028 bzw. 03.12.2029) · T5-2: The5ers 2, 5.000 $ mit gesenktem Risiko";
 const RECENT = 15;
 
 const LABEL: Record<string, (typeof T3_EAS)[number]> = Object.fromEntries(T3_EAS.map((e) => [e.key, e]));
@@ -123,10 +123,11 @@ export default async function EaPage() {
         </section>
 
         <p className="text-xs text-muted-foreground">
-          Daten: <code>ea-monitor/scripts/melden.py</code> liest alle 15 Minuten Konto und Deals aus VT-Terminal 3 über
+          Daten: <code>ea-monitor/scripts/melden.py</code> liest alle 15 Minuten Konto und Deals aus VT-Terminal 3 und The5ers 2 über
           die MT5-Schnittstelle (handelt nicht), nach Magic-Nummer (YenShort 771001, Gemini 771002). Maßstab: Tester-Läufe
           <code>yen-short-gotobi/tests/YS_technik.ini</code> und <code>gemini-us500-ibs/tests/GI_technik.ini</code>.
-          Trade-Zeiten in deutscher Zeit, USDJPY in Pips (0,01 ¥), SP500 in Punkten.
+          Der Maßstab gilt für die Einstellungen in T3; The5ers 2 handelt mit kleinerem Risiko und zählt nicht zur
+          Vorregistrierung. Trade-Zeiten in deutscher Zeit, USDJPY in Pips (0,01 ¥), SP500 in Punkten.
         </p>
       </div>
     </>
